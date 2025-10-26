@@ -1,0 +1,174 @@
+@page "/"
+@page "/motors"
+@page "/motors/{SelectedCategory}"
+@using BackStageAbfStore.Api.Context.Models
+@using BackStageAbfStore.Api.Models
+@using BackStageAbfStore.Blazor.Components.Shared
+@using Microsoft.AspNetCore.WebUtilities
+@rendermode InteractiveServer
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject AppSettings Settings
+
+@if (!string.IsNullOrEmpty(SelectedCategory))
+{
+    <h2>@SelectedCategory</h2>
+}
+<p>@Data.TotalCount products found</p>
+
+@if (_loading)
+{
+    <p>
+        <span>Loading...</span>
+    </p>
+}
+else
+{
+    <div class="col-12 d-flex">
+        <div class="col-2">
+            <h5>Image</h5>
+        </div>
+        <div class="col-6">
+            <h5>Name/Weight</h5>
+        </div>
+        <div class="col-1">
+            <h5>Pcs</h5>
+        </div>
+        <div class="col-1">
+            <h5>Price</h5>
+        </div>
+    </div>
+    <hr/>
+    @foreach (var product in Data.Items)
+    {
+        <div class="col-12 d-flex">
+            <div class="col-2">
+                <img src="@(!string.IsNullOrWhiteSpace(product.ImageUrl) 
+                              ? product.ImageUrl 
+                              : "no-productimage.png")"
+                     height="100" width="100" />            </div>
+            <div class="col-6">
+                <h6>@product.Name @product.Brand.Name</h6>
+                <p>@product.Weight kg</p>
+            </div>
+            <div class="col-1">
+                <span>@product.Pcs Pcs</span>
+            </div>
+            <div class="col-1">
+                <span>@product.UnitPrice$</span>
+            </div>
+            <div class="col-2">
+                <button class="btn btn-warning">
+                    <a class="details-link" href="/productDetails/@product.Id">View Details</a>
+                </button>
+            </div>
+        </div>
+        <hr/>
+    }
+
+    <CustomPagination TotalItems="Data.TotalCount"
+                      PageSize="PageSize"
+                      CurrentPage="Page"
+                      MaxButtons="7"
+                      OnPageChanged="OnPageChanged"
+                      OnPageSizeChangedEvent="OnPageSizeChanged"/>
+}
+
+@code{
+    [Parameter] public string? SelectedCategory { get; set; }
+
+    protected int Page = 1;
+    protected int PageSize = 10;
+
+    private bool _loading;
+    private List<string> _selectedBrands = [];
+    private string? _selectedSubsection = string.Empty;
+    private string? _search = string.Empty;
+
+    protected PaginatedResult<Product> Data = new() { Items = new List<Product>(), Page = 1, PageSize = 10, TotalCount = 0 };
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += HandleLocationChanged;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+        await OnLocationChanged();
+    }
+
+    private async void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        await OnLocationChanged();
+        StateHasChanged();
+    }
+
+    private async Task OnLocationChanged()
+    {
+        var uri = Nav.ToAbsoluteUri(Nav.Uri);
+        var query = QueryHelpers.ParseQuery(uri.Query);
+
+        _selectedBrands = query.TryGetValue("brands", out var selectedBrandsValues)
+            ? selectedBrandsValues.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries).ToList()
+            : new List<string>();
+
+        _selectedSubsection = query.TryGetValue("subsection", out var subSectionValue)
+            ? subSectionValue.ToString()
+            : string.Empty;
+
+        _search = query.TryGetValue("search", out var searchValue)
+            ? searchValue.ToString()
+            : string.Empty;
+
+        await Load();
+    }
+
+    protected async Task OnPageChanged(int p)
+    {
+        Page = p;
+        await Load();
+    }
+
+    protected async Task OnPageSizeChanged(int size)
+    {
+        PageSize = size;
+        Page = 1;
+        await Load();
+    }
+
+    protected async Task Load()
+    {
+        _loading = true;
+        try
+        {
+            var brandFilter = _selectedBrands.Count > 0
+                ? $"&filters={string.Join(",", _selectedBrands)}"
+                : string.Empty;
+
+            var selectedSubsection = !string.IsNullOrEmpty(_selectedSubsection)
+                ? $"&subsection={_selectedSubsection}"
+                : string.Empty;
+
+            var search = !string.IsNullOrEmpty(_search)
+                ? $"&search={_search}"
+                : string.Empty;
+
+            var url = $"http://{Settings.BaseUrl}:5192/Product/GetAllProductsPaginated?page={Page}&pageSize={PageSize}{brandFilter}{selectedSubsection}{search}";
+            var result = await Http.GetFromJsonAsync<PaginatedResult<Product>>(url);
+            if (result is not null)
+                Data = result;
+
+            if (result is not null) Data = result;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= HandleLocationChanged;
+    }
+}

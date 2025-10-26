@@ -1,0 +1,94 @@
+@using System.Globalization
+
+<div class="pagination justify-content-center">
+    <button class="btn" @onclick="() => Change(1)" disabled="@IsFirst">«</button>
+    <button class="btn" @onclick="() => Change(CurrentPage - 1)" disabled="@IsFirst">‹</button>
+
+    @if (StartPage > 1)
+    {
+        <button class="btn" @onclick="() => Change(1)">1</button>
+        <span class="ellipsis">…</span>
+    }
+
+    @foreach (var p in VisiblePages)
+    {
+        if (p == CurrentPage)
+        {
+            <button class="btn active" disabled>@p</button>
+        }
+        else
+        {
+            <button class="btn" @onclick="() => Change(p)">@p</button>
+        }
+    }
+
+    @if (EndPage < TotalPages)
+    {
+        <span class="ellipsis">…</span>
+        <button class="btn" @onclick="() => Change(TotalPages)">@TotalPages</button>
+    }
+
+    <button class="btn" @onclick="() => Change(CurrentPage + 1)" disabled="@IsLast">›</button>
+    <button class="btn" @onclick="() => Change(TotalPages)" disabled="@IsLast">»</button>
+
+    @if (ShowPageSize)
+    {
+        <select style="border-radius: 5px" @onchange="OnPageSizeChanged">
+            @foreach (var s in PageSizeOptions)
+            {
+                <option value="@s" selected="@(s==PageSize)">@s.ToString(CultureInfo.InvariantCulture)</option>
+            }
+        </select>
+    }
+</div>
+
+@code {
+    [Parameter] public int TotalItems { get; set; }
+    [Parameter] public int PageSize { get; set; } = 10;
+    [Parameter] public int CurrentPage { get; set; } = 1;
+    [Parameter] public int MaxButtons { get; set; } = 7;
+    [Parameter] public EventCallback<int> OnPageChanged { get; set; }
+    [Parameter] public EventCallback<int> OnPageSizeChangedEvent { get; set; }
+    [Parameter] public bool ShowPageSize { get; set; } = true;
+    [Parameter] public int[] PageSizeOptions { get; set; } = new[] { 5, 10, 20, 50 };
+
+    int TotalPages => Math.Max(1, (int)Math.Ceiling((double)TotalItems / Math.Max(1, PageSize)));
+    bool IsFirst => CurrentPage <= 1;
+    bool IsLast => CurrentPage >= TotalPages;
+
+    int StartPage
+    {
+        get
+        {
+            var half = MaxButtons / 2;
+            var start = Math.Max(1, CurrentPage - half);
+            var end = Math.Min(TotalPages, start + MaxButtons - 1);
+            start = Math.Max(1, end - MaxButtons + 1);
+            return start;
+        }
+    }
+    int EndPage => Math.Min(TotalPages, StartPage + MaxButtons - 1);
+
+    IEnumerable<int> VisiblePages => Enumerable.Range(StartPage, EndPage - StartPage + 1);
+
+    async Task Change(int page)
+    {
+        page = Math.Clamp(page, 1, TotalPages);
+        if (page != CurrentPage)
+        {
+            CurrentPage = page;
+            await OnPageChanged.InvokeAsync(page);
+        }
+    }
+
+    async Task OnPageSizeChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var newSize) && newSize != PageSize)
+        {
+            PageSize = newSize;
+            CurrentPage = 1;
+            await OnPageSizeChangedEvent.InvokeAsync(newSize);
+            await OnPageChanged.InvokeAsync(CurrentPage);
+        }
+    }
+}

@@ -1,0 +1,20 @@
+﻿@using BackStageAbfStore.Blazor.Components.Header
+@using BackStageAbfStore.Blazor.Components.Footer
+@inherits LayoutComponentBase
+
+<NavBar></NavBar>
+<SearchPanel></SearchPanel>
+
+<div class="bb-page">
+    <article class="content">
+        <div>@Body</div>
+    </article>
+</div>
+
+<Footer></Footer>
+
+<div id="blazor-error-ui">
+    An unhandled error has occurred.
+    <a href="" class="reload">Reload</a>
+    <a class="dismiss">🗙</a>
+</div>

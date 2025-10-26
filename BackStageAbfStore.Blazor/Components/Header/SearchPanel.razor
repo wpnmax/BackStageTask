@@ -1,0 +1,62 @@
+@inject NavigationManager Nav
+
+<div id="search-area" class="col-12 items-end flex">
+    <div class="col-2">
+        <a href="/">
+            <img src="abf-logo.jpeg" alt="" class="logo-image"/>
+        </a>
+    </div>
+    <div class="col-md-5 align-content-center">
+        <div class="col-12 d-flex">
+            <p class="pl-1">
+                <Icon Name="IconName.Search"/>
+                Search by item
+            </p>
+
+        </div>
+        <div class="col-12 d-flex">
+            <Dropdown Color="DropdownColor.None">
+                <DropdownToggleButton>Contains</DropdownToggleButton>
+                <DropdownMenu>
+                    <DropdownItem To="#" Type="DropdownItemType.Link">Contains</DropdownItem>
+                    <DropdownItem To="#" Type="DropdownItemType.Link">Starts with</DropdownItem>
+                    <DropdownItem To="#" Type="DropdownItemType.Link">Exact Match</DropdownItem>
+                </DropdownMenu>
+            </Dropdown>
+            <TextInput Placeholder="Search by reference" @bind-Value="_searchText" TextAlignment="Alignment.Center"/>
+            <Button Type="ButtonType.Submit" Color="ButtonColor.Warning" @onclick="Search"> <Icon Name="IconName.Search"/> </Button>
+        </div>
+    </div>
+    <div class="col-md-5 d-flex text-align-end">
+        <div class="col-6 align-content-center">
+            <a>
+                <span class="opac-50">
+                    Any Questions? Call us at:
+                </span>
+                <span class="block semi-bold">
+                    +31 (0)165 722 010
+                </span>
+            </a>
+        </div>
+        <div class="col-6 align-content-center">
+            <Button Color="ButtonColor.Light"> <Icon Name="IconName.Basket"/> </Button>
+            <Button Color="ButtonColor.Warning"> <Icon Name="IconName.Cart"/> </Button>
+        </div>
+    </div>
+</div>
+
+@code{
+    private string _searchText = string.Empty;
+
+    private void Search()
+    {
+        if (string.IsNullOrWhiteSpace(_searchText))
+        {
+            Nav.NavigateTo($"/motors");
+            return;
+        }
+
+        var url = $"/motors?search={_searchText}";
+        Nav.NavigateTo(url);
+    }
+}

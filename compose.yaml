@@ -1,0 +1,56 @@
+﻿name: BackStageAbfStore
+services:
+  database:
+    image: postgres:14-alpine
+    ports:
+      - 5432:5432
+    volumes:
+      - backstage_db:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_PASSWORD=root
+      - POSTGRES_USER=admin
+      - POSTGRES_DB=BackStageDB
+      - TZ=Europe/Helsinki
+    networks:
+      - app-network
+
+  seq:
+    container_name: BackStage_Seq
+    image: datalust/seq:2024.3
+    ports:
+      - "5341:80"
+    environment:
+      - SEQ_FIRSTRUN_ADMINPASSWORD=adminpass
+      - ACCEPT_EULA=Y
+      - SEQ_STORAGE__RETENTIONPOLICY__DISKSPACEALLOCATION=5GB
+    restart: unless-stopped
+    volumes:
+      - seq-data:/data
+    networks:
+      - app-network
+      
+  blazor:
+    build:
+      context: .
+      dockerfile: BackStageAbfStore.Blazor/Dockerfile
+    ports:
+        - "5245:5245"
+    networks:
+      - app-network
+      
+  api:
+    build:
+      context: .
+      dockerfile: BackStageAbfStore.Api/Dockerfile
+    ports:
+        - "5192:5192"
+    networks:
+      - app-network
+      
+volumes:
+  backstage_db:
+  seq-data:
+
+networks:
+  app-network:
+    driver: bridge

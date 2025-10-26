@@ -1,0 +1,66 @@
+@page "/productDetails/{id:guid}"
+@using BackStageAbfStore.Api.Context.Models
+@using BackStageAbfStore.Api.Models
+@using BackStageAbfStore.Blazor.Components.Layout
+@layout DetailsLayout
+@inject HttpClient Http
+@inject AppSettings Settings
+
+<h3>@(_product?.Name ?? "Loading...")<span class="text-muted"> (@_product?.Brand.Name)</span></h3>
+
+
+@if (_product is not null)
+{
+    <div class="details-container">
+        <div class="left">
+            <img src="@GetImage(_product.ImageUrl)" alt="Product image" class="main-image" />
+        </div>
+
+        <div class="right">
+            <h4>Price : @_product.UnitPrice$</h4>
+            <p><strong>@_product.Pcs</strong> pcs in stock</p>
+
+            <ul class="product-info">
+                <li>Brand: <strong>@_product.Brand.Name</strong></li>
+                <li>Weight: <strong>@_product.Weight kg</strong></li>
+            </ul>
+            
+            <hr/>
+            
+            <div class="product-benefits">
+                <div class="benefit">
+                    <i class="bi bi-box"></i>
+                    <span>This product is <strong>available from stock</strong></span>
+                </div>
+                <div class="benefit">
+                    <i class="bi bi-clock"></i>
+                    <span><strong>Shipment until 18:00 CET</strong> on business days</span>
+                </div>
+                <div class="benefit">
+                    <i class="bi bi-file-text"></i>
+                    <span><strong>Payment by invoice</strong> possible</span>
+                </div>
+                <div class="benefit">
+                    <i class="bi bi-link-45deg"></i>
+                    <span>Track your order with <strong>track & trace</strong></span>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private Product? _product;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var url = $"http://{Settings.BaseUrl}:5192/Product/GetProductById?productId={Id}";
+        _product = await Http.GetFromJsonAsync<Product>(url);
+    }
+
+    private string GetImage(string? url)
+        => string.IsNullOrWhiteSpace(url) ? "no-productimage.png" : url;
+}

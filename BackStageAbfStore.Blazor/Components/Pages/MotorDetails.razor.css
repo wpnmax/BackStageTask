@@ -1,0 +1,53 @@
+.details-container {
+    display: flex;
+    gap: 40px;
+    margin-top: 30px;
+}
+
+.left {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.right {
+    flex: 1;
+}
+
+.main-image {
+    width: 400px;
+    height: auto;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+.product-info {
+    list-style: none;
+    padding: 0;
+    margin-top: 20px;
+}
+
+.product-info li {
+    margin-bottom: 5px;
+}
+
+.product-benefits {
+    margin-top: 25px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.benefit {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    color: #333;
+}
+
+.benefit i {
+    color: #2e8b2e;
+    font-size: 20px;
+}

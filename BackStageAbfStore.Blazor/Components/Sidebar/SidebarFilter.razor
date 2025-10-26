@@ -1,0 +1,98 @@
+@using BackStageAbfStore.Api.Context.Models
+@using BackStageAbfStore.Api.Models
+@using Microsoft.AspNetCore.WebUtilities
+@inject NavigationManager Nav
+@inject HttpClient Http
+@inject AppSettings Settings
+
+<div class="sidebar p-3 bg-light shadow-sm">
+    <h6 class="fw-bold text-uppercase mb-3">Category</h6>
+
+    <ul class="list-unstyled ps-2">
+        <li>Electric Motors
+            <ul class="list-unstyled ps-3">
+                <li><a href="/motors/?subsection=1-phase-motors" class="text-decoration-none text-dark">1-Phase Motors</a></li>
+                <li><a href="/motors/?subsection=3-phase-motors" class="text-decoration-none text-dark">3-Phase Motors</a></li>
+                <li><a href="/motors/?subsection=dc-motors" class="text-decoration-none text-dark">DC Motors</a></li>
+                <li><a href="/motors/?subsection=servo-and-spindle-motors" class="text-decoration-none  text-dark">Servo and Spindle Motors</a></li>
+                <li><a href="/motors/?subsection=other-motors" class="text-decoration-none text-dark">Other Motors</a></li>
+            </ul>
+        </li>
+    </ul>
+
+    <hr />
+
+    <h6 class="fw-bold text-uppercase mb-2">Brand</h6>
+ 
+    @if (_loading)
+    {
+        <div>
+            <span>Loading...</span>
+        </div>
+    }
+    else
+    {
+        <div class="mb-2">
+            <input type="text" class="form-control form-control-sm" placeholder="Filter options"
+                   @bind="_brandFilter" @bind:event="oninput" />
+        </div>
+
+        @foreach (var brand in FilteredBrands)
+        {
+            <div class="form-check mb-1">
+                <input class="form-check-input" type="checkbox" id="@brand.Name"
+                       checked="@_selectedBrands.Contains(brand.Name)"
+                       @onchange="() => ToggleBrand(brand.Name)" />
+                <label class="form-check-label" for="@brand.Name">
+                    @brand.Name 
+                </label>
+            </div>
+        }
+    }
+    
+</div>
+
+@code {
+    private bool _loading;
+    private string _brandFilter = "";
+    private List<string> _selectedBrands = new();
+    private PaginatedResult<Brand> _data = new() { Items = new List<Brand>(), Page = 1, PageSize = 10, TotalCount = 0 };
+    private IEnumerable<Brand> FilteredBrands =>
+        _data.Items.Where(b => b.Name.Contains(_brandFilter, StringComparison.OrdinalIgnoreCase));
+    
+    private void ToggleBrand(string name)
+    {
+        if (_selectedBrands.Contains(name))
+            _selectedBrands.Remove(name);
+        else
+            _selectedBrands.Add(name);
+
+        UpdateUrl();
+    }
+
+    private void UpdateUrl()
+    {
+        var uri = Nav.ToAbsoluteUri(Nav.Uri);
+        var query = QueryHelpers.ParseQuery(uri.Query);
+        query["brands"] = string.Join(",", _selectedBrands);
+
+        var newQuery = string.Join("&", query.Select(q => $"{q.Key}={q.Value}"));
+        var newUri = $"{uri.GetLeftPart(UriPartial.Path)}?{newQuery}";
+        Nav.NavigateTo(newUri);
+    }
+
+    private async Task Load()
+    {
+        _loading = true;
+        try
+        {
+            var url = $"http://{Settings.BaseUrl}:5192/Brand/GetAllBrandsPaginated?page={1}&pageSize={500}";
+
+            var result = await Http.GetFromJsonAsync<PaginatedResult<Brand>>(url);
+            if (result is not null) _data = result;
+        }
+        finally { _loading = false; }
+    }
+    
+    protected override async Task OnInitializedAsync() => await Load();
+}
